@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -114,14 +115,14 @@ fun AppControlScreen() {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    onClick = {
-                        selectedApps = if (selectedApps.contains(app.packageName)) {
-                            selectedApps - app.packageName
-                        } else {
-                            selectedApps + app.packageName
+                        .padding(vertical = 4.dp)
+                        .clickable {
+                            selectedApps = if (selectedApps.contains(app.packageName)) {
+                                selectedApps - app.packageName
+                            } else {
+                                selectedApps + app.packageName
+                            }
                         }
-                    }
                 ) {
                     Row(
                         modifier = Modifier.padding(16.dp),
