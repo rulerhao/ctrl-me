@@ -29,17 +29,22 @@ class CtrlMeDemo:
         print("✅ Permissions granted!")
         
     def show_installed_apps(self):
-        print("\n📋 Installed Apps:")
+        print("\n📋 Installed Apps with Usage Today:")
+        usage_times = [85, 120, 45, 30, 60, 15, 8, 0, 25, 40]  # Mock usage in minutes
         for i, app in enumerate(self.sample_apps, 1):
-            print(f"   {i}. {app}")
+            usage = usage_times[i-1] if i-1 < len(usage_times) else 0
+            usage_text = f" (Used today: {usage}m)" if usage > 0 else " (No usage today)"
+            print(f"   {i}. {app}{usage_text}")
             
     def simulate_app_selection(self):
         print("\n🎯 Select apps to control (enter numbers, e.g., 1,2,5):")
-        # Simulate user selecting apps 1, 2, 5
+        print("💡 Tip: Apps with high usage today are good candidates for control!")
+        # Simulate user selecting apps 1, 2, 5 (Instagram, TikTok, YouTube - high usage apps)
         selected_indices = [0, 1, 4]  # Instagram, TikTok, YouTube
         self.selected_apps = [self.sample_apps[i] for i in selected_indices]
         
         print(f"Selected apps: {', '.join(self.selected_apps)}")
+        print("✅ These apps have high usage today - good choices for control!")
         
     def simulate_time_limit_setting(self):
         print("\n⏰ Setting time limits:")

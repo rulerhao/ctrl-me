@@ -9,6 +9,7 @@ The Ctrl-Me app now includes a comprehensive app list page that displays ALL app
 - **All Apps Visible**: Shows every user-installed app immediately upon opening
 - **No Initial Search Required**: Users can see all apps without typing anything
 - **Rich App Information**: Displays app icons, names, and package names
+- **Used Time Today**: Shows daily usage time for each app in the list
 - **Fallback Icons**: Shows initials for apps without icons
 - **Organized Sections**: Separates controlled apps from all apps for easy navigation
 
@@ -39,6 +40,7 @@ The Ctrl-Me app now includes a comprehensive app list page that displays ALL app
 
 ### 6. Usage Statistics
 - **Real-time Monitoring**: Track daily app usage
+- **App List Integration**: Usage time displayed directly in app list items
 - **Progress Indicators**: Visual progress bars showing usage vs limits
 - **Status Alerts**: Clear warnings when approaching or exceeding limits
 - **Historical Data**: Weekly usage trends (iOS)
@@ -155,22 +157,24 @@ List Page Features
 ### Enhanced User Experience
 
 1. **Immediate App Discovery**: All apps visible immediately - no search required
-2. **Flexible Browsing**: Scroll through all apps or use search to find specific ones
-3. **Smart Filtering**: Toggle between all apps and controlled apps only
-4. **Visual Organization**: Controlled apps grouped separately for easy management
-5. **Intuitive Controls**: One-tap toggle switches to add/remove app control
-6. **Clear Status Indicators**: Visual badges showing which apps are under control
-7. **Search Enhancement**: Search by app name or package name with clear button
-8. **Empty State Guidance**: Helpful messages when searches return no results
+2. **Usage Visibility**: See today's usage time for each app directly in the list
+3. **Flexible Browsing**: Scroll through all apps or use search to find specific ones
+4. **Smart Filtering**: Toggle between all apps and controlled apps only
+5. **Visual Organization**: Controlled apps grouped separately for easy management
+6. **Intuitive Controls**: One-tap toggle switches to add/remove app control
+7. **Clear Status Indicators**: Visual badges showing which apps are under control
+8. **Search Enhancement**: Search by app name or package name with clear button
+9. **Empty State Guidance**: Helpful messages when searches return no results
 
 ## Android Implementation Details
 
 ### App List Screen Features
 - **Complete App Display**: Shows all user-installed apps immediately
+- **Usage Time Display**: Shows "Used today: Xm" for each app with usage data
 - **Search Bar**: Real-time filtering with clear button
 - **Filter Toggle**: Button to show only controlled apps
 - **Section Headers**: "Controlled Apps" and "All Apps" sections with counts
-- **App Cards**: Rich display with icons, names, package names, and status
+- **App Cards**: Rich display with icons, names, package names, usage time, and status
 - **Empty States**: Helpful messages for no apps or no search results
 - **Loading States**: Progress indicators while apps are being loaded
 
@@ -185,7 +189,8 @@ List Page Features
 ### Enhanced App Control View
 - **Statistics Cards**: Visual cards showing app count, categories, and time limits
 - **Comprehensive Picker**: Native FamilyActivityPicker with better context
-- **App Details View**: Modal showing detailed information about selected apps
+- **App Details View**: Modal showing detailed information and usage time for selected apps
+- **Usage Time Display**: Shows "Used today: Xh Ym" for each controlled app
 - **Time Limit Configuration**: Enhanced time picker with better UX
 - **Status Indicators**: Clear visual feedback for controlled apps and categories
 
@@ -195,12 +200,48 @@ List Page Features
 - **Interactive Elements**: Buttons and links for detailed views
 - **Native Integration**: Uses iOS system components for familiar experience
 
+## Usage Time Today Feature
+
+### Overview
+The "Used Time Today" feature provides immediate visibility into daily app usage directly within the app list, helping users make informed decisions about which apps to control.
+
+### Implementation Details
+
+#### Android
+- **Real-time Data**: Uses `UsageStatsManager` to fetch actual usage statistics
+- **Minute Precision**: Displays usage time in minutes (e.g., "Used today: 45m")
+- **Visual Integration**: Shows usage info with a clock icon below app name
+- **Conditional Display**: Only shows usage time for apps with actual usage (> 0 minutes)
+- **Color Coding**: Uses tertiary color scheme to distinguish from control status
+
+#### iOS
+- **DeviceActivity Integration**: Leverages iOS DeviceActivity framework for usage data
+- **Enhanced Details**: Shows usage in app details view and usage statistics
+- **Prominent Display**: Large, bold usage time display in usage cards
+- **Time Formatting**: Smart formatting (e.g., "1h 30m" or "45m")
+- **Visual Hierarchy**: Usage time prominently displayed alongside app information
+
+### User Benefits
+1. **Informed Decisions**: See which apps consume the most time before adding controls
+2. **Usage Awareness**: Immediate feedback on daily app consumption
+3. **Quick Assessment**: Identify problematic apps at a glance
+4. **Context for Control**: Understand usage patterns when setting time limits
+5. **Progress Tracking**: Monitor usage changes after implementing controls
+
+### Technical Features
+- **Performance Optimized**: Efficient usage data retrieval and caching
+- **Permission Aware**: Gracefully handles missing usage access permissions
+- **Real-time Updates**: Usage data refreshes when screens are viewed
+- **Cross-platform**: Consistent experience across Android and iOS
+
 ## Key Benefits of Enhanced App List
 
 1. **No Learning Curve**: Users can immediately see all apps without needing to search
-2. **Faster Selection**: Browse and select apps quickly without typing
-3. **Better Discovery**: Users can discover apps they might want to control
-4. **Flexible Usage**: Can still search when needed, but not required
-5. **Visual Clarity**: Clear organization makes it easy to understand app status
-6. **Comprehensive View**: See all apps at once rather than searching one by one
-7. **Efficient Management**: Controlled apps grouped for easy access and modification
+2. **Usage Transparency**: See daily usage time for each app directly in the list
+3. **Faster Selection**: Browse and select apps quickly without typing
+4. **Better Discovery**: Users can discover apps they might want to control
+5. **Informed Control**: Make decisions based on actual usage data
+6. **Flexible Usage**: Can still search when needed, but not required
+7. **Visual Clarity**: Clear organization makes it easy to understand app status
+8. **Comprehensive View**: See all apps at once rather than searching one by one
+9. **Efficient Management**: Controlled apps grouped for easy access and modification
