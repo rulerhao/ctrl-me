@@ -277,6 +277,7 @@ struct StatCard: View {
 struct AppDetailsView: View {
     let selectedApps: FamilyActivitySelection
     @Environment(\.dismiss) private var dismiss
+    @StateObject private var usageManager = UsageStatsManager()
     
     var body: some View {
         NavigationView {
@@ -284,25 +285,7 @@ struct AppDetailsView: View {
                 if selectedApps.applications.count > 0 {
                     Section("Selected Apps (\(selectedApps.applications.count))") {
                         ForEach(Array(selectedApps.applications), id: \.self) { app in
-                            HStack {
-                                // App icon would be displayed here in a real implementation
-                                Image(systemName: "app.fill")
-                                    .foregroundColor(.blue)
-                                
-                                VStack(alignment: .leading) {
-                                    Text("Selected App")
-                                        .font(.headline)
-                                    Text("Individual app control")
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                }
-                                
-                                Spacer()
-                                
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundColor(.green)
-                            }
-                            .padding(.vertical, 4)
+                            AppDetailRow(app: app, usageManager: usageManager)
                         }
                     }
                 }
@@ -360,6 +343,61 @@ struct AppDetailsView: View {
                     dismiss()
                 }
             )
+        }
+    }
+}
+
+struct AppDetailRow: View {
+    let app: ApplicationToken
+    let usageManager: UsageStatsManager
+    @State private var todayUsage: TimeInterval = 0
+    
+    var body: some View {
+        HStack {
+            // App icon would be displayed here in a real implementation
+            Image(systemName: "app.fill")
+                .foregroundColor(.blue)
+            
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Selected App")
+                    .font(.headline)
+                Text("Individual app control")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                
+                // Usage time today
+                if todayUsage > 0 {
+                    HStack {
+                        Image(systemName: "clock.fill")
+                            .font(.caption2)
+                            .foregroundColor(.orange)
+                        Text("Used today: \(usageManager.formatTime(todayUsage))")
+                            .font(.caption)
+                            .foregroundColor(.orange)
+                            .fontWeight(.medium)
+                    }
+                }
+            }
+            
+            Spacer()
+            
+            VStack(alignment: .trailing) {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundColor(.green)
+                
+                if todayUsage > 0 {
+                    Text(usageManager.formatTime(todayUsage))
+                        .font(.caption)
+                        .foregroundColor(.blue)
+                        .fontWeight(.bold)
+                }
+            }
+        }
+        .padding(.vertical, 4)
+        .onAppear {
+            // Get today's usage for this app
+            let usage = usageManager.getTodayUsage(for: [app])
+            todayUsage = usage[app] ?? 0
         }
     }
 }

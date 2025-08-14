@@ -111,12 +111,10 @@ struct SummaryCard: View {
 struct UsageCard: View {
     let app: ApplicationToken
     @EnvironmentObject var usageManager: UsageStatsManager
+    @State private var todayUsage: TimeInterval = 0
     
     // Mock data - in a real app this would come from DeviceActivity
     private let mockTimeLimit: TimeInterval = 3600 // 1 hour
-    private var mockUsage: TimeInterval {
-        TimeInterval.random(in: 0...7200) // 0 to 2 hours
-    }
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -134,63 +132,87 @@ struct UsageCard: View {
                     Text("Limit: \(usageManager.formatTime(mockTimeLimit))")
                         .font(.caption)
                         .foregroundColor(.secondary)
+                    
+                    // Today's usage time prominently displayed
+                    HStack {
+                        Image(systemName: "clock.fill")
+                            .font(.caption2)
+                            .foregroundColor(.orange)
+                        Text("Today: \(usageManager.formatTime(todayUsage))")
+                            .font(.caption)
+                            .foregroundColor(.orange)
+                            .fontWeight(.bold)
+                    }
                 }
                 
                 Spacer()
                 
-                if mockUsage >= mockTimeLimit {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundColor(.red)
+                VStack(alignment: .trailing) {
+                    if todayUsage >= mockTimeLimit {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundColor(.red)
+                    }
+                    
+                    // Large usage time display
+                    Text(usageManager.formatTime(todayUsage))
+                        .font(.title3)
+                        .fontWeight(.bold)
+                        .foregroundColor(todayUsage >= mockTimeLimit ? .red : .blue)
                 }
             }
             
             // Usage progress
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("Used: \(usageManager.formatTime(mockUsage))")
+                    Text("Used: \(usageManager.formatTime(todayUsage))")
                         .font(.subheadline)
                         .fontWeight(.medium)
                     
                     Spacer()
                     
-                    if mockUsage >= mockTimeLimit {
+                    if todayUsage >= mockTimeLimit {
                         Text("OVER LIMIT")
                             .font(.caption)
                             .fontWeight(.bold)
                             .foregroundColor(.red)
                     } else {
-                        Text("Remaining: \(usageManager.formatTime(mockTimeLimit - mockUsage))")
+                        Text("Remaining: \(usageManager.formatTime(mockTimeLimit - todayUsage))")
                             .font(.caption)
                             .foregroundColor(.blue)
                     }
                 }
                 
-                ProgressView(value: min(1.0, mockUsage / mockTimeLimit))
-                    .tint(mockUsage >= mockTimeLimit ? .red : .blue)
+                ProgressView(value: min(1.0, todayUsage / mockTimeLimit))
+                    .tint(todayUsage >= mockTimeLimit ? .red : .blue)
             }
             
             // Status
             HStack {
-                Image(systemName: mockUsage >= mockTimeLimit ? "xmark.circle.fill" : 
-                      mockUsage > mockTimeLimit * 0.8 ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
-                    .foregroundColor(mockUsage >= mockTimeLimit ? .red : 
-                                   mockUsage > mockTimeLimit * 0.8 ? .orange : .green)
+                Image(systemName: todayUsage >= mockTimeLimit ? "xmark.circle.fill" : 
+                      todayUsage > mockTimeLimit * 0.8 ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
+                    .foregroundColor(todayUsage >= mockTimeLimit ? .red : 
+                                   todayUsage > mockTimeLimit * 0.8 ? .orange : .green)
                 
-                Text(mockUsage >= mockTimeLimit ? "App usage limit exceeded" :
-                     mockUsage > mockTimeLimit * 0.8 ? "Approaching limit" : "Within limit")
+                Text(todayUsage >= mockTimeLimit ? "App usage limit exceeded" :
+                     todayUsage > mockTimeLimit * 0.8 ? "Approaching limit" : "Within limit")
                     .font(.caption)
-                    .foregroundColor(mockUsage >= mockTimeLimit ? .red : 
-                                   mockUsage > mockTimeLimit * 0.8 ? .orange : .green)
+                    .foregroundColor(todayUsage >= mockTimeLimit ? .red : 
+                                   todayUsage > mockTimeLimit * 0.8 ? .orange : .green)
                 
                 Spacer()
             }
         }
         .padding()
-        .background(mockUsage >= mockTimeLimit ? Color.red.opacity(0.1) : Color(.systemBackground))
+        .background(todayUsage >= mockTimeLimit ? Color.red.opacity(0.1) : Color(.systemBackground))
         .cornerRadius(12)
         .overlay(
             RoundedRectangle(cornerRadius: 12)
-                .stroke(mockUsage >= mockTimeLimit ? Color.red.opacity(0.3) : Color.clear, lineWidth: 1)
+                .stroke(todayUsage >= mockTimeLimit ? Color.red.opacity(0.3) : Color.clear, lineWidth: 1)
         )
+        .onAppear {
+            // Get today's usage for this app
+            let usage = usageManager.getTodayUsage(for: [app])
+            todayUsage = usage[app] ?? 0
+        }
     }
 }
