@@ -132,6 +132,7 @@ fun PermissionScreen(onRequestPermission: () -> Unit) {
 @Composable
 fun AppControlScreen(repository: AppControlRepository) {
     val context = LocalContext.current
+    val usageHelper = remember { UsageStatsHelper(context) }
     var installedApps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
     var controlledApps by remember { mutableStateOf<Set<String>>(emptySet()) }
     var searchQuery by remember { mutableStateOf("") }
@@ -202,6 +203,39 @@ fun AppControlScreen(repository: AppControlRepository) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 16.dp)
         )
+        
+        // Debug section (temporary for troubleshooting)
+        var showDebugInfo by remember { mutableStateOf(false) }
+        var debugInfo by remember { mutableStateOf("") }
+        
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 16.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer
+            )
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Button(
+                    onClick = {
+                        debugInfo = usageHelper.getDebugInfo()
+                        showDebugInfo = !showDebugInfo
+                    }
+                ) {
+                    Text("Debug Usage Stats")
+                }
+                
+                if (showDebugInfo) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = debugInfo,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
+            }
+        }
         
         // Search and filter section
         Card(
@@ -418,7 +452,8 @@ fun AppControlScreen(repository: AppControlRepository) {
                             isControlled = true,
                             onToggleControl = { packageName ->
                                 repository.removeControlledApp(packageName)
-                            }
+                            },
+                            usageHelper = usageHelper
                         )
                     }
                     
@@ -448,7 +483,8 @@ fun AppControlScreen(repository: AppControlRepository) {
                             } else {
                                 repository.addControlledApp(packageName, timeLimitMinutes)
                             }
-                        }
+                        },
+                        usageHelper = usageHelper
                     )
                 }
             }
@@ -493,8 +529,18 @@ fun SectionHeader(
 fun AppListItem(
     app: AppInfo,
     isControlled: Boolean,
-    onToggleControl: (String) -> Unit
+    onToggleControl: (String) -> Unit,
+    usageHelper: UsageStatsHelper? = null
 ) {
+    var todayUsageMinutes by remember { mutableStateOf(0L) }
+    
+    // Get today's usage for this app
+    LaunchedEffect(app.packageName) {
+        usageHelper?.let { helper ->
+            todayUsageMinutes = helper.getTodayUsageTime(app.packageName)
+        }
+    }
+    
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -552,6 +598,29 @@ fun AppListItem(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1
                 )
+                
+                // Usage time today
+                if (todayUsageMinutes > 0) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = 2.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Info,
+                            contentDescription = null,
+                            modifier = Modifier.size(12.dp),
+                            tint = MaterialTheme.colorScheme.tertiary
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Used today: ${todayUsageMinutes}m",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.tertiary,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+                
                 if (isControlled) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -743,12 +812,25 @@ fun getAllAppsWithLauncherIntent(context: Context): List<AppInfo> {
 }
 
 fun hasUsageStatsPermission(context: Context): Boolean {
-    val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-    val time = System.currentTimeMillis()
-    val stats = usageStatsManager.queryUsageStats(
-        UsageStatsManager.INTERVAL_DAILY,
-        time - 1000 * 60,
-        time
-    )
-    return stats.isNotEmpty()
+    return try {
+        val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        val endTime = System.currentTimeMillis()
+        val startTime = endTime - (1000 * 60 * 60 * 24) // Last 24 hours
+        
+        val stats = usageStatsManager.queryUsageStats(
+            UsageStatsManager.INTERVAL_DAILY,
+            startTime,
+            endTime
+        )
+        
+        // Permission is granted if we can query stats (even if empty)
+        // The key is that no SecurityException is thrown
+        true
+    } catch (e: SecurityException) {
+        // This specifically catches the permission denied case
+        false
+    } catch (e: Exception) {
+        // For other exceptions, assume permission is granted but data might be unavailable
+        true
+    }
 }
