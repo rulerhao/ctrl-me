@@ -28,21 +28,85 @@ fun UsageStatsScreen(
     var installedApps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
     
     LaunchedEffect(controlledApps) {
-        usageStats = usageHelper.getTodayUsageStats()
+        // Get fresh installed apps list
         installedApps = getInstalledApps(context)
+        
+        // Get usage stats for all controlled apps individually
+        val freshUsageStats = mutableMapOf<String, Long>()
+        for (packageName in controlledApps) {
+            freshUsageStats[packageName] = usageHelper.getTodayUsageTime(packageName)
+        }
+        usageStats = freshUsageStats
     }
     
     Column(modifier = Modifier.fillMaxSize()) {
-        Text(
-            text = "Usage Statistics",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
+        // Header with refresh button
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Usage Statistics",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold
+            )
+            
+            Button(
+                onClick = {
+                    // Refresh usage stats
+                    val freshUsageStats = mutableMapOf<String, Long>()
+                    for (packageName in controlledApps) {
+                        freshUsageStats[packageName] = usageHelper.getTodayUsageTime(packageName)
+                    }
+                    usageStats = freshUsageStats
+                }
+            ) {
+                Text("Refresh")
+            }
+        }
+        
+        Spacer(modifier = Modifier.height(16.dp))
         
         if (controlledApps.isEmpty()) {
             EmptyUsageState()
         } else {
+            // Debug info card
+            var showDebug by remember { mutableStateOf(false) }
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer
+                )
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Button(
+                        onClick = { showDebug = !showDebug }
+                    ) {
+                        Text("Debug Usage Stats")
+                    }
+                    
+                    if (showDebug) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = usageHelper.getDebugInfo(),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Controlled apps: ${controlledApps.joinToString(", ")}",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Text(
+                            text = "Usage data: ${usageStats.entries.joinToString(", ") { "${it.key.substringAfterLast(".")}: ${it.value}m" }}",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
+            
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -94,11 +158,18 @@ fun UsageStatsCard(
     app: AppInfo,
     usageMinutes: Long,
     timeLimitMinutes: Int,
-    @Suppress("UNUSED_PARAMETER") usageHelper: UsageStatsHelper
+    usageHelper: UsageStatsHelper
 ) {
-    val isOverLimit = usageMinutes >= timeLimitMinutes
-    val usagePercentage = (usageMinutes.toFloat() / timeLimitMinutes.toFloat()).coerceAtMost(1f)
-    val remainingMinutes = maxOf(0, timeLimitMinutes - usageMinutes.toInt())
+    // Get fresh usage data for this specific app
+    var actualUsageMinutes by remember { mutableStateOf(usageMinutes) }
+    
+    LaunchedEffect(app.packageName) {
+        actualUsageMinutes = usageHelper.getTodayUsageTime(app.packageName)
+    }
+    
+    val isOverLimit = actualUsageMinutes >= timeLimitMinutes
+    val usagePercentage = (actualUsageMinutes.toFloat() / timeLimitMinutes.toFloat()).coerceAtMost(1f)
+    val remainingMinutes = maxOf(0, timeLimitMinutes - actualUsageMinutes.toInt())
     
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -157,7 +228,7 @@ fun UsageStatsCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Used: ${usageMinutes}m",
+                        text = "Used: ${actualUsageMinutes}m",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
